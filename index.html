@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online XO</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body {
+  margin: 0;
+  background: #0f1220;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+#app {
+  width: 360px;
+  height: 640px;
+  background: linear-gradient(180deg, #1a1f3c, #0f1220);
+  border-radius: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+  color: white;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.cell {
+  aspect-ratio: 1;
+  background: #232865;
+  border-radius: 14px;
+  font-size: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+
+.cell:hover {
+  background: #2f36a3;
+}
+
+#status {
+  text-align: center;
+  margin-top: 20px;
+  opacity: 0.9;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+  <h2>ONLINE XO</h2>
+  <div id="status">Ulanmoqda...</div>
+  <div id="board"></div>
+</div>
+
+<script>
+// 🔥 Firebase config (BU YERNI O'ZGARTIR!)
+firebase.initializeApp({
+  apiKey: "API_KEY",
+  authDomain: "PROJECT.firebaseapp.com",
+  databaseURL: "https://PROJECT.firebaseio.com",
+  projectId: "PROJECT"
+});
+
+const db = firebase.database();
+const room = "room1";
+const boardRef = db.ref(room + "/board");
+const turnRef = db.ref(room + "/turn");
+
+let mySymbol = Math.random() > 0.5 ? "X" : "O";
+
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+// Boshlang‘ich holat
+boardRef.once("value", snap => {
+  if (!snap.exists()) {
+    boardRef.set(Array(9).fill(""));
+    turnRef.set("X");
+  }
+});
+
+// Chizish
+function draw(board) {
+  boardDiv.innerHTML = "";
+  board.forEach((v, i) => {
+    const c = document.createElement("div");
+    c.className = "cell";
+    c.textContent = v;
+    c.onclick = () => move(i, board);
+    boardDiv.appendChild(c);
+  });
+}
+
+// Yurish
+function move(i, board) {
+  turnRef.once("value", t => {
+    if (board[i] === "" && t.val() === mySymbol) {
+      board[i] = mySymbol;
+      boardRef.set(board);
+      turnRef.set(mySymbol === "X" ? "O" : "X");
+    }
+  });
+}
+
+// Real-time update
+boardRef.on("value", snap => {
+  draw(snap.val());
+});
+
+turnRef.on("value", snap => {
+  statusDiv.textContent =
+    snap.val() === mySymbol
+      ? "Sening navbating"
+      : "Raqib yurmoqda";
+});
+</script>
+
+</body>
+</html>
